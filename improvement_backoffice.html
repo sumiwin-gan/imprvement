@@ -59,6 +59,21 @@ th{background:#f8fafc;font-size:12px;color:var(--mut);text-transform:uppercase;l
 .empty{text-align:center;color:var(--mut);padding:30px}
 .hide{display:none!important}
 .toast{position:fixed;right:20px;bottom:20px;background:#0f172a;color:#fff;padding:12px 16px;border-radius:10px;display:none;z-index:50}
+.upl{display:block;margin-top:10px;font-size:12px;color:var(--p);font-weight:600}
+.upl input{display:block;margin-top:4px;font-size:12px;width:100%;padding:6px;background:#fff}
+.ld{font-size:12px;color:var(--mut);margin-top:8px}
+@media (max-width:900px){
+  .layout{flex-direction:column;min-height:0}
+  aside{width:auto;display:flex;flex-wrap:wrap;padding:8px}
+  aside h1{width:100%;padding:6px 10px 10px;border:0}
+  aside a{padding:8px 10px;font-size:13px}
+  aside .foot{padding:8px 10px;display:flex;gap:14px}
+  main{padding:14px}
+  .kpi{grid-template-columns:repeat(3,1fr)}
+  .grid2,.ba,.frm{grid-template-columns:1fr}
+  .modal{padding:10px}
+  .tools select,.tools input{min-width:0!important;width:100%}
+}
 .paper-wrap{overflow:auto;background:#d9dfde;padding:20px;border-radius:12px}
 .paper{width:794px;min-height:1123px;margin:auto;background:#fff;padding:34px 38px;color:#0f172a}
 
@@ -123,7 +138,7 @@ th{background:#f8fafc;font-size:12px;color:var(--mut);text-transform:uppercase;l
     <a data-m="rank" onclick="menu('rank')">🏆 Ranking</a>
     <a data-m="print" onclick="menu('print')">🖨️ Cetak Lembar</a>
     <a data-m="qr" onclick="menu('qr')">🔳 Barcode Karyawan</a>
-    <div class="foot"><a onclick="reload()" style="padding:0">🔄 Muat ulang data</a></div>
+    <div class="foot"><a onclick="reload()" style="padding:0 0 8px">🔄 Muat ulang data</a><a onclick="gantiPin()" style="padding:0">🔑 Ganti PIN</a></div>
   </aside>
 
   <main>
@@ -264,6 +279,8 @@ function demoApi(b){
     const r = DEMO_ROWS.find(x=>x.id===b.id);
     const poin = (b.status==='Disetujui'||b.status==='Diterapkan') ? (GRADE_POIN[b.grade]||0) : 0;
     Object.assign(r, {status:b.status, grade:poin?b.grade:'', poin:String(poin), reviewer:b.reviewer, catatan:b.catatan, tglReview:new Date().toISOString().slice(0,16).replace('T',' ')});
+    if(b.fotoBefore) r.fotoBefore = b.fotoBefore;
+    if(b.fotoAfter) r.fotoAfter = b.fotoAfter;
     return {id:b.id, poin};
   }
   if(b.action==='foto') return b.id;
@@ -273,7 +290,6 @@ function demoApi(b){
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const nl = s => esc(s).replace(/\n/g,'<br>');
-const thumb = id => !id ? '' : (id.startsWith('data:') ? id : `https://drive.google.com/thumbnail?id=${encodeURIComponent(id)}&sz=w800`);
 const isOk = s => s==='Disetujui' || s==='Diterapkan';
 function toast(m){ const t=$('toast'); t.textContent=m; t.style.display='block'; clearTimeout(t._h); t._h=setTimeout(()=>t.style.display='none',3000); }
 function store(k,v){ try{ localStorage.setItem(k,v); }catch(e){} }
@@ -281,17 +297,25 @@ function load(k){ try{ return localStorage.getItem(k); }catch(e){ return null; }
 
 async function api(body){
   if(DEMO){ await new Promise(r=>setTimeout(r,200)); return demoApi(body); }
-  const r = await fetch(API_URL, {method:'POST', body: JSON.stringify(body)});
+  let key = load('imp_key');
+  if(!key){ key = (prompt('Masukkan PIN admin back office:') || '').trim(); if(key) store('imp_key', key); }
+  if(!key) throw new Error('PIN admin belum diisi');
+  const r = await fetch(API_URL, {method:'POST', body: JSON.stringify(Object.assign({}, body, {key}))});
   const j = await r.json();
-  if(!j.ok) throw new Error(j.error);
+  if(!j.ok){
+    if(j.error==='Akses ditolak'){ store('imp_key',''); throw new Error('PIN salah. Klik "Muat ulang data" untuk coba lagi.'); }
+    throw new Error(j.error);
+  }
   return j.data;
 }
+function gantiPin(){ store('imp_key',''); reload(); }
 
 async function reload(){
   try{
     const d = await api({action:'list'});
     IMP = d.improvement.reverse();
     fillBulan(); renderAll();
+    if($('pId').value) renderSheet();
   }catch(e){ toast(e.message); }
 }
 
@@ -363,8 +387,12 @@ function openReview(id){
       <span><span class="badge b-${esc(r.status)}">${esc(r.status)}</span></span>
     </div>
     <div class="ba">
-      <div><h4>🔴 Before / Masalah</h4>${nl(r.masalah)}${r.fotoBefore?`<img src="${thumb(r.fotoBefore)}" alt="">`:''}</div>
-      <div><h4>🟢 After / Ide Perbaikan</h4>${nl(r.ide)}${r.fotoAfter?`<img src="${thumb(r.fotoAfter)}" alt="">`:''}</div>
+      <div><h4>🔴 Before / Masalah</h4>${nl(r.masalah)}
+        <img id="rvB" class="hide" alt="">${r.fotoBefore?'<div class="ld" id="rvBl">Memuat foto...</div>':''}
+        <label class="upl">📷 ${r.fotoBefore?'Ganti':'Tambah'} foto Before<input type="file" accept="image/*" onchange="pickRev(this,'fotoBefore','rvB')"></label></div>
+      <div><h4>🟢 After / Ide Perbaikan</h4>${nl(r.ide)}
+        <img id="rvA" class="hide" alt="">${r.fotoAfter?'<div class="ld" id="rvAl">Memuat foto...</div>':''}
+        <label class="upl">📷 ${r.fotoAfter?'Ganti':'Upload'} foto After (setelah diterapkan)<input type="file" accept="image/*" onchange="pickRev(this,'fotoAfter','rvA')"></label></div>
     </div>
     ${r.manfaat?`<div class="ba" style="grid-template-columns:1fr"><div><h4>Manfaat</h4>${nl(r.manfaat)}</div></div>`:''}
     <div class="frm">
@@ -376,21 +404,56 @@ function openReview(id){
     <textarea id="fCat">${esc(r.catatan)}</textarea>
     <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:14px">
       <button class="sec" onclick="closeModal()">Tutup</button>
-      <button onclick="saveReview('${esc(r.id)}')">Simpan Review</button>
+      <button id="btnSave" onclick="saveReview('${esc(r.id)}')">Simpan Review</button>
     </div>`;
+  REV_FOTO = {};
   $('modal').classList.remove('hide');
+  showFoto('rvB', r.fotoBefore); showFoto('rvA', r.fotoAfter);
 }
 function closeModal(){ $('modal').classList.add('hide'); }
+
+let REV_FOTO = {};
+async function showFoto(elId, fid){
+  if(!fid) return;
+  const src = await getFoto(fid);
+  const im = $(elId), ld = $(elId+'l');
+  if(!im || im.dataset.baru) return;             // modal sudah ditutup / sudah diganti foto baru
+  if(src){ im.src = src; im.classList.remove('hide'); if(ld) ld.remove(); }
+  else if(ld) ld.textContent = 'Foto gagal dimuat';
+}
+function compress(file){
+  return new Promise((res, rej)=>{
+    const img = new Image(), url = URL.createObjectURL(file);
+    img.onload = ()=>{
+      const max = 1280; let w = img.width, h = img.height;
+      if(w>max || h>max){ const s = max/Math.max(w,h); w=Math.round(w*s); h=Math.round(h*s); }
+      const c = document.createElement('canvas'); c.width=w; c.height=h;
+      c.getContext('2d').drawImage(img,0,0,w,h);
+      URL.revokeObjectURL(url);
+      res(c.toDataURL('image/jpeg', 0.7));
+    };
+    img.onerror = rej; img.src = url;
+  });
+}
+async function pickRev(inp, key, elId){
+  const f = inp.files[0]; if(!f) return;
+  try{
+    REV_FOTO[key] = await compress(f);
+    const im = $(elId); im.dataset.baru = '1'; im.src = REV_FOTO[key]; im.classList.remove('hide');
+    const ld = $(elId+'l'); if(ld) ld.remove();
+  }catch(e){ toast('Foto gagal dibaca'); }
+}
 
 async function saveReview(id){
   const status = $('fStatus').value, grade = $('fGrade').value;
   if(isOk(status) && !grade) return toast('Pilih grade untuk usulan yang disetujui/diterapkan');
   const reviewer = $('fRev').value.trim(), catatan = $('fCat').value.trim();
   store('imp_reviewer', reviewer);
+  const b = $('btnSave'); b.disabled = true; b.textContent = 'Menyimpan...';
   try{
-    await api({action:'review', id, status, grade, reviewer, catatan});
+    await api(Object.assign({action:'review', id, status, grade, reviewer, catatan}, REV_FOTO));
     closeModal(); toast('Review tersimpan'); await reload();
-  }catch(e){ toast(e.message); }
+  }catch(e){ toast(e.message); b.disabled = false; b.textContent = 'Simpan Review'; }
 }
 
 /* ===== RANKING ===== */
@@ -421,15 +484,17 @@ function fillPrint(){
 async function getFoto(id){
   if(!id) return '';
   if(FOTO_CACHE[id]) return FOTO_CACHE[id];
-  try{ FOTO_CACHE[id] = await api({action:'foto', id}); }catch(e){ FOTO_CACHE[id] = ''; }
-  return FOTO_CACHE[id];
+  try{ return FOTO_CACHE[id] = await api({action:'foto', id}); }catch(e){ return ''; }
 }
 
+let SHEET_REQ = 0;
 async function renderSheet(){
   const r = IMP.find(x=>x.id===$('pId').value);
   if(!r){ $('sheet').innerHTML = '<div class="empty">Pilih usulan di atas.</div>'; return; }
+  const req = ++SHEET_REQ;
   $('sheet').innerHTML = '<div class="empty">Menyiapkan lembar...</div>';
   const [fb, fa] = await Promise.all([getFoto(r.fotoBefore), getFoto(r.fotoAfter)]);
+  if(req !== SHEET_REQ) return;   // pilihan sudah berganti
   const img = s => s ? `<img src="${s}" alt="">` : 'Tidak ada foto';
   $('sheet').innerHTML = `
     <div class="sh-head"><h1>💡 LEMBAR IMPROVEMENT</h1><div class="id">No. Usulan<b>${esc(r.id)}</b></div></div>
@@ -459,7 +524,7 @@ async function renderSheet(){
 
 /* ===== BARCODE ===== */
 function renderQr(){
-  const url = $('qUrl').value.trim() || 'https://contoh.github.io/improvement/improvement_karyawan.html';
+  const url = $('qUrl').value.trim() || 'https://sumiwin-gan.github.io/imprvement/improvement_karyawan.html';
   store('imp_form_url', $('qUrl').value.trim());
   const box = $('qrCode'); box.innerHTML = '';
   if(typeof QRCode === 'undefined'){ box.innerHTML = '<div class="empty">Library barcode belum termuat, cek internet</div>'; return; }
