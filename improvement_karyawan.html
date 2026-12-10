@@ -64,8 +64,11 @@ nav button i{display:block;font-style:normal;font-size:20px}
   <div class="card">
     <h2>Data Pengusul</h2>
     <div class="row2">
-      <div><label>Nama</label><input id="nama" placeholder="Nama kamu"></div>
-      <div><label>Bagian</label><select id="bagian"><option value="">Pilih</option></select></div>
+      <div><label>Bagian</label><select id="bagian" onchange="isiNama()"><option value="">Pilih</option></select></div>
+      <div><label>Nama</label>
+        <select id="namaSel" onchange="simpanPengusul()"><option value="">Pilih bagian dulu</option></select>
+        <input id="namaTxt" class="hide" placeholder="Nama lengkap" onchange="simpanPengusul()">
+      </div>
     </div>
   </div>
   <div class="card">
@@ -105,6 +108,11 @@ nav button i{display:block;font-style:normal;font-size:20px}
 
 <!-- MENU: USULAN SAYA -->
 <main id="pList" class="hide">
+  <div class="card" style="padding:12px 16px">
+    <div style="font-size:12px;color:var(--mut)">Usulan atas nama</div>
+    <b id="whoNama">-</b> <span id="whoBag" style="font-size:13px;color:var(--mut)"></span>
+    <div style="font-size:12px;color:var(--mut);margin-top:4px">Bukan kamu? Ganti bagian &amp; nama di menu Usulan Baru.</div>
+  </div>
   <div class="sum">
     <div><b id="sTotal">0</b><small>Usulan</small></div>
     <div><b id="sOk">0</b><small>Disetujui</small></div>
@@ -125,9 +133,15 @@ const API_URL = 'https://script.google.com/macros/s/AKfycbyM75SeznGCYT9qc721CxAx
 const DEMO = !/^https:\/\//.test(API_URL);
 
 let FOTO = {B:'', A:''};
+let KAR = [];
 
 /* ===== DATA CONTOH (hanya dipakai saat API_URL belum diisi) ===== */
 const DEMO_BAGIAN = ['Melting','Casting','Charging','QC','Gudang','Maintenance','Office'];
+const DEMO_KAR = [
+  {nama:'Andi Saputra',bagian:'Melting'},{nama:'Eko Prasetyo',bagian:'Melting'},
+  {nama:'Budi Santoso',bagian:'Casting'},{nama:'Yuni Kartika',bagian:'Charging'},
+  {nama:'Siti Rahma',bagian:'QC'},{nama:'Dewi Lestari',bagian:'Gudang'},{nama:'Rudi Hartono',bagian:'Maintenance'}
+];
 const DEMO_ROWS = [
   {id:'IMP-2612-001',tanggal:'2026-12-02 09:14',nama:'Andi Saputra',bagian:'Melting',judul:'Rak alat di dekat tungku',kategori:'5S',status:'Diterapkan',grade:'A',poin:'100',reviewer:'Pak Hendra',catatan:'Bagus, sudah dipasang di tungku 1 dan 2.'},
   {id:'IMP-2612-004',tanggal:'2026-12-05 13:40',nama:'Andi Saputra',bagian:'Melting',judul:'Tanda batas aman area tuang',kategori:'Safety',status:'Disetujui',grade:'B',poin:'75',reviewer:'Pak Hendra',catatan:'Lanjut koordinasi dengan HSE untuk cat lantai.'},
@@ -135,8 +149,8 @@ const DEMO_ROWS = [
 ];
 let DEMO_SEQ = 8;
 function demoApi(b){
-  if(b.action==='bagian') return DEMO_BAGIAN;
-  if(b.action==='byIds') return DEMO_ROWS.filter(r=>b.ids.includes(r.id)).slice().reverse();
+  if(b.action==='master') return {bagian:DEMO_BAGIAN, karyawan:DEMO_KAR};
+  if(b.action==='byNama') return DEMO_ROWS.filter(r=>r.nama.toLowerCase()===String(b.nama).trim().toLowerCase() && r.bagian===b.bagian).slice().reverse();
   if(b.action==='submit'){
     const id='IMP-2612-'+String(DEMO_SEQ++).padStart(3,'0');
     DEMO_ROWS.push({id,tanggal:new Date().toISOString().slice(0,16).replace('T',' '),nama:b.nama,bagian:b.bagian,judul:b.judul,kategori:b.kategori,status:'Diajukan',grade:'',poin:'0',reviewer:'',catatan:''});
@@ -158,7 +172,23 @@ function toast(m){ const t=$('toast'); t.textContent=m; t.style.display='block';
 const MEM = {};
 function store(k,v){ MEM[k]=v; if(DEMO) return; try{ localStorage.setItem(k,v); }catch(e){} }
 function load(k){ if(DEMO) return MEM[k] ?? null; try{ return localStorage.getItem(k) ?? MEM[k] ?? null; }catch(e){ return MEM[k] ?? null; } }
-function myIds(){ try{ return JSON.parse(load('imp_ids')||'[]'); }catch(e){ return []; } }
+
+/* ===== PILIH BAGIAN & NAMA ===== */
+function isiNama(){
+  const b = $('bagian').value, last = load('imp_nama') || '';
+  const list = KAR.filter(k=>k.bagian===b).map(k=>k.nama).sort((x,y)=>x.localeCompare(y));
+  const ketik = !!b && !list.length;   // bagian belum punya daftar nama -> ketik manual
+  $('namaSel').classList.toggle('hide', ketik);
+  $('namaTxt').classList.toggle('hide', !ketik);
+  $('namaSel').innerHTML = `<option value="">${b ? 'Pilih nama' : 'Pilih bagian dulu'}</option>` + list.map(n=>`<option>${esc(n)}</option>`).join('');
+  if(ketik){ if(!$('namaTxt').value) $('namaTxt').value = last; }
+  else if(list.includes(last)) $('namaSel').value = last;
+  simpanPengusul();
+}
+function getNama(){
+  return ($('namaTxt').classList.contains('hide') ? $('namaSel').value : $('namaTxt').value).trim().replace(/\s+/g,' ');
+}
+function simpanPengusul(){ store('imp_bagian', $('bagian').value); store('imp_nama', getNama()); }
 
 function go(p){
   ['Form','Done','List'].forEach(x=>$('p'+x).classList.toggle('hide', x!==p));
@@ -194,18 +224,17 @@ async function pickFoto(inp, k){
 async function kirim(){
   const d = {
     action:'submit',
-    nama: $('nama').value.trim(), bagian: $('bagian').value,
+    nama: getNama(), bagian: $('bagian').value,
     judul: $('judul').value.trim(), kategori: $('kategori').value,
     masalah: $('masalah').value.trim(), ide: $('ide').value.trim(), manfaat: $('manfaat').value.trim(),
     fotoBefore: FOTO.B, fotoAfter: FOTO.A
   };
-  if(!d.nama || !d.bagian) return toast('Isi nama dan pilih bagian');
+  if(!d.bagian || !d.nama) return toast('Pilih bagian dan nama dulu');
   if(!d.judul || !d.masalah || !d.ide) return toast('Judul, masalah, dan ide perbaikan wajib diisi');
   const b = $('btnKirim'); b.disabled = true; b.textContent = 'Mengirim...';
   try{
     const r = await api(d);
     store('imp_nama', d.nama); store('imp_bagian', d.bagian);
-    const ids = myIds(); ids.push(r.id); store('imp_ids', JSON.stringify(ids));
     ['judul','masalah','ide','manfaat'].forEach(i=>$(i).value='');
     FOTO = {B:'', A:''}; ['imgB','imgA'].forEach(i=>{ $(i).classList.add('hide'); $(i).removeAttribute('src'); });
     document.querySelectorAll('.ph input').forEach(i=>i.value='');
@@ -216,13 +245,18 @@ async function kirim(){
 }
 
 async function loadList(){
+  const nama = load('imp_nama') || '', bagian = load('imp_bagian') || '';
+  $('whoNama').textContent = nama || '-';
+  $('whoBag').textContent = bagian ? '• ' + bagian : '';
+  ['sTotal','sOk','sPoin'].forEach(i=>$(i).textContent = 0);
+  if(!nama || !bagian){ $('list').innerHTML = '<div class="empty">Pilih bagian dan nama dulu di menu Usulan Baru.</div>'; return; }
   $('list').innerHTML = '<div class="empty">Memuat...</div>';
   try{
-    const rows = await api({action:'byIds', ids: myIds()});
+    const rows = await api({action:'byNama', nama, bagian});
     $('sTotal').textContent = rows.length;
     $('sOk').textContent = rows.filter(r=>r.status==='Disetujui'||r.status==='Diterapkan').length;
     $('sPoin').textContent = rows.reduce((a,r)=>a+(+r.poin||0),0);
-    if(!rows.length){ $('list').innerHTML = '<div class="empty">Belum ada usulan dari HP ini.<br>Yuk kirim ide perbaikan pertama kamu!</div>'; return; }
+    if(!rows.length){ $('list').innerHTML = '<div class="empty">Belum ada usulan atas nama ini.<br>Yuk kirim ide perbaikan pertama kamu!</div>'; return; }
     $('list').innerHTML = rows.map(r=>`
       <div class="card it">
         <div class="top">
@@ -238,15 +272,16 @@ async function loadList(){
 async function init(){
   if(DEMO){
     $('demoBar').classList.remove('hide');
-    if(!load('imp_ids')) store('imp_ids', JSON.stringify(DEMO_ROWS.map(r=>r.id)));
     if(!load('imp_nama')) store('imp_nama','Andi Saputra');
     if(!load('imp_bagian')) store('imp_bagian','Melting');
   }
-  $('nama').value = load('imp_nama') || '';
   try{
-    const bag = await api({action:'bagian'});
-    $('bagian').innerHTML = '<option value="">Pilih</option>' + bag.map(b=>`<option>${esc(b)}</option>`).join('');
-    $('bagian').value = load('imp_bagian') || '';
+    const m = await api({action:'master'});
+    KAR = m.karyawan || [];
+    $('bagian').innerHTML = '<option value="">Pilih</option>' + m.bagian.map(b=>`<option>${esc(b)}</option>`).join('');
+    const lastBag = load('imp_bagian') || '';
+    if(m.bagian.includes(lastBag)) $('bagian').value = lastBag;
+    isiNama();
   }catch(e){ toast(e.message); }
 }
 init();
