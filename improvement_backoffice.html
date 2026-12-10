@@ -1,0 +1,493 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Improvement Back Office</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<style>
+:root{--p:#0f766e;--p2:#14b8a6;--bg:#f1f5f4;--card:#fff;--tx:#0f172a;--mut:#64748b;--bd:#e2e8f0;--ok:#16a34a;--no:#dc2626;--wait:#d97706;--done:#2563eb}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--tx);font-size:14px}
+.demo{background:#fef3c7;color:#92400e;font-size:12px;text-align:center;padding:7px 10px;font-weight:600}
+.layout{display:flex;min-height:100vh}
+aside{width:230px;background:#0b3b37;color:#cfe;flex-shrink:0;padding:18px 0}
+aside h1{font-size:17px;color:#fff;padding:0 18px 18px;border-bottom:1px solid rgba(255,255,255,.1)}
+aside h1 small{display:block;font-size:11px;font-weight:400;opacity:.7;margin-top:3px}
+aside a{display:flex;gap:10px;padding:12px 18px;color:#cfe;text-decoration:none;cursor:pointer;font-weight:500}
+aside a:hover{background:rgba(255,255,255,.06)}
+aside a.on{background:var(--p);color:#fff}
+aside .foot{padding:18px;font-size:12px;opacity:.8}
+main{flex:1;padding:22px 26px;min-width:0}
+.bar{display:flex;justify-content:space-between;align-items:center;margin-bottom:18px;gap:10px;flex-wrap:wrap}
+.bar h2{font-size:21px}
+.tools{display:flex;gap:8px;flex-wrap:wrap}
+select,input,textarea{border:1px solid var(--bd);border-radius:8px;padding:8px 10px;font-size:14px;font-family:inherit;background:#fff}
+textarea{width:100%;min-height:70px}
+button{background:var(--p);color:#fff;border:0;border-radius:8px;padding:9px 14px;font-weight:600;cursor:pointer;font-size:14px}
+button.sec{background:#fff;color:var(--p);border:1px solid var(--p)}
+.kpi{display:grid;grid-template-columns:repeat(6,1fr);gap:12px;margin-bottom:16px}
+.kpi div{background:var(--card);border-radius:12px;padding:14px;box-shadow:0 1px 3px rgba(0,0,0,.06)}
+.kpi b{display:block;font-size:24px;color:var(--p)}
+.kpi small{color:var(--mut);font-size:12px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.card{background:var(--card);border-radius:12px;padding:16px;box-shadow:0 1px 3px rgba(0,0,0,.06);margin-bottom:16px}
+.card h3{font-size:15px;margin-bottom:12px}
+.hb{display:grid;grid-template-columns:120px 1fr 40px;gap:8px;align-items:center;margin:7px 0;font-size:13px}
+.hb .t{background:#eef2f1;border-radius:6px;height:16px;overflow:hidden}
+.hb .f{background:linear-gradient(90deg,var(--p),var(--p2));height:100%}
+.hb .n{text-align:right;font-weight:600}
+table{width:100%;border-collapse:collapse;background:#fff}
+th,td{padding:9px 10px;border-bottom:1px solid var(--bd);text-align:left;vertical-align:top}
+th{background:#f8fafc;font-size:12px;color:var(--mut);text-transform:uppercase;letter-spacing:.3px}
+#rBody tr:hover{background:#f8fffd;cursor:pointer}
+.badge{font-size:11px;font-weight:700;padding:3px 8px;border-radius:20px;color:#fff;white-space:nowrap}
+.b-Diajukan{background:var(--wait)}.b-Disetujui{background:var(--ok)}.b-Ditolak{background:var(--no)}.b-Diterapkan{background:var(--done)}
+.rank1{color:#b45309;font-weight:800}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:flex-start;justify-content:center;padding:30px;overflow:auto;z-index:20}
+.mbox{background:#fff;border-radius:14px;width:820px;max-width:100%;padding:22px}
+.mbox h3{font-size:18px;margin-bottom:4px}
+.meta{color:var(--mut);font-size:13px}
+.ba{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:14px 0}
+.ba div{background:#f8fafc;border-radius:10px;padding:12px}
+.ba h4{font-size:12px;color:var(--mut);text-transform:uppercase;margin-bottom:6px}
+.ba img{width:100%;border-radius:8px;margin-top:8px;max-height:240px;object-fit:cover}
+.frm{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:10px}
+.frm label{font-size:12px;font-weight:600;display:block;margin-bottom:4px}
+.frm select,.frm input{width:100%}
+.empty{text-align:center;color:var(--mut);padding:30px}
+.hide{display:none!important}
+.toast{position:fixed;right:20px;bottom:20px;background:#0f172a;color:#fff;padding:12px 16px;border-radius:10px;display:none;z-index:50}
+.paper-wrap{overflow:auto;background:#d9dfde;padding:20px;border-radius:12px}
+.paper{width:794px;min-height:1123px;margin:auto;background:#fff;padding:34px 38px;color:#0f172a}
+
+/* ===== LEMBAR IMPROVEMENT ===== */
+.sh-head{display:flex;justify-content:space-between;align-items:center;background:linear-gradient(135deg,var(--p),var(--p2));color:#fff;padding:18px 22px;border-radius:12px}
+.sh-head h1{font-size:26px;letter-spacing:1px}
+.sh-head .id{text-align:right;font-size:13px}
+.sh-head .id b{display:block;font-size:18px}
+.sh-info{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:16px 0}
+.sh-info div{border:1px solid var(--bd);border-radius:8px;padding:8px 10px;font-size:12px}
+.sh-info span{display:block;color:var(--mut);font-size:10px;text-transform:uppercase}
+.sh-info b{font-size:13px}
+.sh-title{font-size:20px;font-weight:800;margin:6px 0 14px;border-left:5px solid var(--p);padding-left:10px}
+.sh-ba{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.sh-ba > div{border:1px solid var(--bd);border-radius:10px;overflow:hidden}
+.sh-ba h4{padding:8px 12px;color:#fff;font-size:13px;letter-spacing:.5px}
+.sh-ba .bef h4{background:#dc2626}.sh-ba .aft h4{background:#16a34a}
+.sh-ba .im{height:230px;background:#f1f5f9;display:flex;align-items:center;justify-content:center;color:var(--mut);font-size:12px}
+.sh-ba .im img{width:100%;height:100%;object-fit:cover}
+.sh-ba p{padding:10px 12px;font-size:13px;line-height:1.5;min-height:90px}
+.sh-box{border:1px solid var(--bd);border-radius:10px;padding:12px;margin-top:14px;font-size:13px;line-height:1.5}
+.sh-box h4{font-size:11px;color:var(--mut);text-transform:uppercase;margin-bottom:4px}
+.sh-res{display:grid;grid-template-columns:1fr 1fr 2fr;gap:10px;margin-top:14px}
+.sh-res div{border-radius:10px;padding:12px;background:#f0fdfa;border:1px solid #99f6e4;font-size:13px}
+.sh-res span{display:block;font-size:10px;color:var(--mut);text-transform:uppercase}
+.sh-res b{font-size:22px;color:var(--p)}
+.sh-sign{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:26px;text-align:center;font-size:12px}
+.sh-sign div{border:1px solid var(--bd);border-radius:8px;padding:8px 8px 10px}
+.sh-sign .sp{height:70px}
+
+/* ===== POSTER BARCODE ===== */
+.qr-poster{display:flex;flex-direction:column;align-items:center;text-align:center;padding:60px 50px!important;background:linear-gradient(180deg,#0f766e 0,#0f766e 300px,#fff 300px)!important}
+.qr-poster .t1{color:#ccfbf1;font-size:20px;letter-spacing:4px;font-weight:700}
+.qr-poster .t2{color:#fff;font-size:64px;font-weight:900;letter-spacing:2px;margin:6px 0 4px}
+.qr-poster .t3{color:#e6fffa;font-size:22px}
+.qr-poster .qrbox{background:#fff;padding:26px;border-radius:24px;box-shadow:0 10px 40px rgba(0,0,0,.15);margin-top:46px}
+.qr-poster .qrbox img,.qr-poster .qrbox canvas{display:block}
+.qr-poster .scan{font-size:34px;font-weight:900;color:#0f766e;margin-top:34px}
+.qr-poster .steps{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:30px;width:100%}
+.qr-poster .steps div{background:#f0fdfa;border-radius:14px;padding:16px 10px;font-size:15px}
+.qr-poster .steps b{display:block;font-size:30px;color:#0f766e}
+.qr-poster .kat{margin-top:26px;font-size:15px;color:#475569}
+.qr-poster .foot{margin-top:auto;padding-top:30px;font-size:13px;color:#94a3b8}
+
+@media print{
+  @page{size:A4;margin:0}
+  body *{visibility:hidden}
+  .printing,.printing *{visibility:visible}
+  .printing{position:absolute;left:0;top:0;width:210mm;min-height:297mm;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}
+</style>
+</head>
+<body>
+
+<div class="demo hide" id="demoBar">MODE CONTOH — data contoh, belum tersambung ke spreadsheet</div>
+
+<div class="layout">
+  <aside>
+    <h1>💡 Improvement<small>Back Office</small></h1>
+    <a data-m="dash" class="on" onclick="menu('dash')">📊 Dashboard</a>
+    <a data-m="review" onclick="menu('review')">✅ Review Usulan</a>
+    <a data-m="rank" onclick="menu('rank')">🏆 Ranking</a>
+    <a data-m="print" onclick="menu('print')">🖨️ Cetak Lembar</a>
+    <a data-m="qr" onclick="menu('qr')">🔳 Barcode Karyawan</a>
+    <div class="foot"><a onclick="reload()" style="padding:0">🔄 Muat ulang data</a></div>
+  </aside>
+
+  <main>
+    <!-- DASHBOARD -->
+    <section id="m-dash">
+      <div class="bar"><h2>Dashboard Improvement</h2>
+        <div class="tools"><select id="dBulan" onchange="renderDash()"></select></div></div>
+      <div class="kpi" id="dKpi"></div>
+      <div class="grid2">
+        <div class="card"><h3>Usulan per Bagian</h3><div id="dBagian"></div></div>
+        <div class="card"><h3>Usulan per Kategori</h3><div id="dKat"></div></div>
+      </div>
+      <div class="card"><h3>Tren Usulan per Bulan</h3><div id="dBulanan"></div></div>
+    </section>
+
+    <!-- REVIEW -->
+    <section id="m-review" class="hide">
+      <div class="bar"><h2>Review Usulan</h2>
+        <div class="tools">
+          <select id="rStatus" onchange="renderReview()">
+            <option value="">Semua status</option><option selected>Diajukan</option>
+            <option>Disetujui</option><option>Diterapkan</option><option>Ditolak</option>
+          </select>
+          <input id="rCari" placeholder="Cari nama / judul / ID" oninput="renderReview()">
+        </div></div>
+      <div class="card" style="padding:0;overflow:auto">
+        <table><thead><tr><th>ID</th><th>Tanggal</th><th>Nama</th><th>Bagian</th><th>Judul</th><th>Kategori</th><th>Status</th><th>Grade</th><th>Poin</th></tr></thead>
+        <tbody id="rBody"></tbody></table>
+      </div>
+    </section>
+
+    <!-- RANKING -->
+    <section id="m-rank" class="hide">
+      <div class="bar"><h2>Ranking Improvement</h2>
+        <div class="tools"><select id="kBulan" onchange="renderRank()"></select></div></div>
+      <div class="grid2">
+        <div class="card" style="overflow:auto"><h3>🏅 Karyawan</h3>
+          <table><thead><tr><th>#</th><th>Nama</th><th>Bagian</th><th>Usulan</th><th>Disetujui</th><th>Poin</th></tr></thead><tbody id="kKar"></tbody></table></div>
+        <div class="card" style="overflow:auto"><h3>🏭 Bagian</h3>
+          <table><thead><tr><th>#</th><th>Bagian</th><th>Usulan</th><th>Disetujui</th><th>Poin</th></tr></thead><tbody id="kBag"></tbody></table></div>
+      </div>
+    </section>
+
+    <!-- CETAK LEMBAR -->
+    <section id="m-print" class="hide">
+      <div class="bar"><h2>Cetak Lembar Improvement</h2>
+        <div class="tools">
+          <select id="pId" onchange="renderSheet()" style="min-width:320px"></select>
+          <button onclick="doPrint('sheet')">🖨️ Cetak / PDF</button>
+          <button class="sec" onclick="downloadPng('sheet', 'Lembar_Improvement_' + $('pId').value)">⬇️ Unduh PNG</button>
+        </div></div>
+      <div class="paper-wrap"><div class="paper" id="sheet"><div class="empty">Pilih usulan di atas.</div></div></div>
+    </section>
+
+    <!-- BARCODE -->
+    <section id="m-qr" class="hide">
+      <div class="bar"><h2>Barcode Karyawan</h2>
+        <div class="tools">
+          <input id="qUrl" placeholder="Link halaman improvement_karyawan.html" style="min-width:360px" oninput="renderQr()">
+          <button onclick="doPrint('qrPoster')">🖨️ Cetak / PDF</button>
+          <button class="sec" onclick="downloadPng('qrPoster', 'Barcode_Improvement')">⬇️ Unduh PNG</button>
+        </div></div>
+      <p class="meta" style="margin:-8px 0 14px">Tempel poster ini di area kerja. Karyawan cukup scan pakai kamera HP, langsung masuk ke form tanpa login.</p>
+      <div class="paper-wrap">
+        <div class="paper qr-poster" id="qrPoster">
+          <div class="t1">PROGRAM</div>
+          <div class="t2">IMPROVEMENT</div>
+          <div class="t3">Punya ide perbaikan di area kerja?</div>
+          <div class="qrbox"><div id="qrCode"></div></div>
+          <div class="scan">📱 SCAN DI SINI</div>
+          <div class="steps">
+            <div><b>1</b>Scan barcode pakai kamera HP</div>
+            <div><b>2</b>Tulis masalah &amp; ide perbaikan</div>
+            <div><b>3</b>Kirim &amp; kumpulkan poin</div>
+          </div>
+          <div class="kat">Safety • Quality • Cost • Delivery • Productivity • 5S • Lingkungan</div>
+          <div class="foot">Usulan terbaik setiap bulan akan diumumkan</div>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<!-- MODAL REVIEW -->
+<div class="modal hide" id="modal" onclick="if(event.target===this)closeModal()">
+  <div class="mbox" id="mbox"></div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const API_URL = 'PASTE_URL_WEB_APP_DI_SINI';
+const DEMO = !/^https:\/\//.test(API_URL);
+const GRADE_POIN = {A:100, B:75, C:50, D:25};
+
+let IMP = [], FOTO_CACHE = {};
+
+/* ===== DATA CONTOH (hanya dipakai saat API_URL belum diisi) ===== */
+function svgFoto(bg, label){
+  const s = `<svg xmlns="http://www.w3.org/2000/svg" width="400" height="300"><rect width="400" height="300" fill="${bg}"/><text x="200" y="160" font-family="sans-serif" font-size="26" fill="#fff" text-anchor="middle">${label}</text></svg>`;
+  return 'data:image/svg+xml;base64,' + btoa(s);
+}
+const DEMO_ROWS = (()=>{
+  const nama = [['Andi Saputra','Melting'],['Siti Rahma','QC'],['Budi Santoso','Casting'],['Dewi Lestari','Gudang'],['Rudi Hartono','Maintenance'],['Yuni Kartika','Charging'],['Eko Prasetyo','Melting']];
+  const ide = [
+    ['Rak alat di dekat tungku','5S','Alat tuang dan sendok terak diletakkan di lantai, sering tercecer dan dicari-cari.','Buat rak gantung berlabel di samping tungku, tiap alat punya tempat sendiri.','Waktu cari alat dari ±10 menit jadi 1 menit per shift.'],
+    ['Tanda batas aman area tuang','Safety','Orang lewat terlalu dekat saat penuangan logam cair.','Cat garis kuning dan pasang rambu batas aman 2 meter.','Mengurangi risiko luka bakar.'],
+    ['Checklist pemanasan cetakan','Quality','Cetakan kadang belum cukup panas, ingot jadi berpori.','Buat checklist suhu cetakan sebelum tuang, dicek pakai thermogun.','Reject porositas turun.'],
+    ['Label lokasi di rak FG','5S','Ingot jadi sulit dicari per grade.','Label warna per grade di tiap rak.','Picking lebih cepat dan tidak salah kirim.'],
+    ['Jadwal ganti oli forklift','Cost','Forklift sering rusak mendadak.','Kartu jadwal servis ditempel di forklift.','Mengurangi biaya perbaikan.'],
+    ['Timbangan dekat area charging','Productivity','Material harus dibawa jauh untuk ditimbang.','Pindahkan satu timbangan ke dekat area charging.','Hemat waktu angkut ±20 menit per batch.'],
+    ['Wadah sisa terak tertutup','Lingkungan','Debu terak beterbangan saat angin.','Pakai drum bertutup untuk sisa terak.','Area lebih bersih dan sehat.'],
+    ['Sampel uji diberi QR','Quality','Sampel uji sering tertukar.','Tempel label QR berisi nomor heat di setiap sampel.','Hasil uji tidak tertukar.']
+  ];
+  const st = [['Diterapkan','A'],['Disetujui','B'],['Diajukan',''],['Disetujui','C'],['Ditolak',''],['Diterapkan','B'],['Diajukan',''],['Disetujui','A']];
+  const out = []; let n = 1;
+  ['2026-10','2026-11','2026-12'].forEach((bl, bi)=>{
+    const cnt = [4,6,8][bi];
+    for(let i=0;i<cnt;i++){
+      const k = (i + bi*3) % ide.length, p = nama[(i*3 + bi) % nama.length], s = st[(i + bi) % st.length];
+      const [y,m] = bl.split('-');
+      out.push({
+        id:`IMP-${y.slice(2)}${m}-${String(i+1).padStart(3,'0')}`, tanggal:`${bl}-${String(1+i).padStart(2,'0')} 0${8+i%2}:${10+i}`,
+        nama:p[0], bagian:p[1], judul:ide[k][0], kategori:ide[k][1], masalah:ide[k][2], ide:ide[k][3], manfaat:ide[k][4],
+        fotoBefore: svgFoto('#b91c1c','Foto Before'), fotoAfter: svgFoto('#15803d','Foto After'),
+        status:s[0], grade:s[1], poin:String(GRADE_POIN[s[1]]||0),
+        reviewer:s[0]==='Diajukan'?'':'Pak Hendra', tglReview:s[0]==='Diajukan'?'':`${bl}-${String(2+i).padStart(2,'0')} 10:00`,
+        catatan:s[0]==='Ditolak'?'Sudah ada program serupa dari maintenance.':(s[0]==='Diajukan'?'':'Bagus, lanjutkan.')
+      });
+      n++;
+    }
+  });
+  return out;
+})();
+function demoApi(b){
+  if(b.action==='list') return {improvement: JSON.parse(JSON.stringify(DEMO_ROWS))};
+  if(b.action==='review'){
+    const r = DEMO_ROWS.find(x=>x.id===b.id);
+    const poin = (b.status==='Disetujui'||b.status==='Diterapkan') ? (GRADE_POIN[b.grade]||0) : 0;
+    Object.assign(r, {status:b.status, grade:poin?b.grade:'', poin:String(poin), reviewer:b.reviewer, catatan:b.catatan, tglReview:new Date().toISOString().slice(0,16).replace('T',' ')});
+    return {id:b.id, poin};
+  }
+  if(b.action==='foto') return b.id;
+  throw new Error('Aksi tidak dikenal');
+}
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const nl = s => esc(s).replace(/\n/g,'<br>');
+const thumb = id => !id ? '' : (id.startsWith('data:') ? id : `https://drive.google.com/thumbnail?id=${encodeURIComponent(id)}&sz=w800`);
+const isOk = s => s==='Disetujui' || s==='Diterapkan';
+function toast(m){ const t=$('toast'); t.textContent=m; t.style.display='block'; clearTimeout(t._h); t._h=setTimeout(()=>t.style.display='none',3000); }
+function store(k,v){ try{ localStorage.setItem(k,v); }catch(e){} }
+function load(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } }
+
+async function api(body){
+  if(DEMO){ await new Promise(r=>setTimeout(r,200)); return demoApi(body); }
+  const r = await fetch(API_URL, {method:'POST', body: JSON.stringify(body)});
+  const j = await r.json();
+  if(!j.ok) throw new Error(j.error);
+  return j.data;
+}
+
+async function reload(){
+  try{
+    const d = await api({action:'list'});
+    IMP = d.improvement.reverse();
+    fillBulan(); renderAll();
+  }catch(e){ toast(e.message); }
+}
+
+function menu(m){
+  document.querySelectorAll('aside a[data-m]').forEach(a=>a.classList.toggle('on', a.dataset.m===m));
+  ['dash','review','rank','print','qr'].forEach(x=>$('m-'+x).classList.toggle('hide', x!==m));
+  if(m==='qr') renderQr();
+}
+
+function fillBulan(){
+  const bl = [...new Set(IMP.map(r=>r.tanggal.slice(0,7)))].sort().reverse();
+  const opt = '<option value="">Semua periode</option>' + bl.map(b=>`<option value="${b}">${fmtBulan(b)}</option>`).join('');
+  ['dBulan','kBulan'].forEach(i=>{ const v=$(i).value; $(i).innerHTML=opt; $(i).value=v; });
+}
+function fmtBulan(b){
+  const n=['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt','Nov','Des'];
+  const [y,m]=b.split('-'); return n[+m-1]+' '+y;
+}
+const byBulan = b => b ? IMP.filter(r=>r.tanggal.startsWith(b)) : IMP;
+
+function renderAll(){ renderDash(); renderReview(); renderRank(); fillPrint(); }
+
+/* ===== DASHBOARD ===== */
+function hbars(obj){
+  const arr = Object.entries(obj);
+  if(!arr.length) return '<div class="empty">Belum ada data</div>';
+  const max = Math.max(...arr.map(a=>a[1]));
+  return arr.map(([k,v])=>`<div class="hb"><span>${esc(k||'-')}</span><div class="t"><div class="f" style="width:${v/max*100}%"></div></div><span class="n">${v}</span></div>`).join('');
+}
+function count(rows, key){
+  const o={}; rows.forEach(r=>o[r[key]]=(o[r[key]]||0)+1);
+  return Object.fromEntries(Object.entries(o).sort((a,b)=>b[1]-a[1]));
+}
+
+function renderDash(){
+  const rows = byBulan($('dBulan').value);
+  const c = s => rows.filter(r=>r.status===s).length;
+  const poin = rows.reduce((a,r)=>a+(+r.poin||0),0);
+  $('dKpi').innerHTML = [
+    ['Total Usulan', rows.length], ['Menunggu Review', c('Diajukan')], ['Disetujui', c('Disetujui')],
+    ['Diterapkan', c('Diterapkan')], ['Ditolak', c('Ditolak')], ['Total Poin', poin]
+  ].map(([l,v])=>`<div><b>${v}</b><small>${l}</small></div>`).join('');
+  $('dBagian').innerHTML = hbars(count(rows,'bagian'));
+  $('dKat').innerHTML = hbars(count(rows,'kategori'));
+  const keys = [...new Set(IMP.map(r=>r.tanggal.slice(0,7)))].sort().slice(-12);
+  const o = {}; keys.forEach(k=>o[fmtBulan(k)] = IMP.filter(r=>r.tanggal.startsWith(k)).length);
+  $('dBulanan').innerHTML = hbars(o);
+}
+
+/* ===== REVIEW ===== */
+function renderReview(){
+  const st = $('rStatus').value, q = $('rCari').value.toLowerCase();
+  const rows = IMP.filter(r=>(!st || r.status===st) && (!q || (r.id+r.nama+r.judul+r.bagian).toLowerCase().includes(q)));
+  $('rBody').innerHTML = rows.length ? rows.map(r=>`
+    <tr onclick="openReview('${esc(r.id)}')">
+      <td><b>${esc(r.id)}</b></td><td>${esc(r.tanggal)}</td><td>${esc(r.nama)}</td><td>${esc(r.bagian)}</td>
+      <td>${esc(r.judul)}</td><td>${esc(r.kategori)}</td>
+      <td><span class="badge b-${esc(r.status)}">${esc(r.status)}</span></td><td>${esc(r.grade)}</td><td>${esc(r.poin)}</td>
+    </tr>`).join('') : '<tr><td colspan="9" class="empty">Tidak ada data</td></tr>';
+}
+
+function openReview(id){
+  const r = IMP.find(x=>x.id===id); if(!r) return;
+  const rev = load('imp_reviewer') || '';
+  $('mbox').innerHTML = `
+    <div style="display:flex;justify-content:space-between;gap:10px">
+      <div><h3>${esc(r.judul)}</h3>
+      <div class="meta">${esc(r.id)} • ${esc(r.tanggal)} • ${esc(r.nama)} • ${esc(r.bagian)} • ${esc(r.kategori)}</div></div>
+      <span><span class="badge b-${esc(r.status)}">${esc(r.status)}</span></span>
+    </div>
+    <div class="ba">
+      <div><h4>🔴 Before / Masalah</h4>${nl(r.masalah)}${r.fotoBefore?`<img src="${thumb(r.fotoBefore)}" alt="">`:''}</div>
+      <div><h4>🟢 After / Ide Perbaikan</h4>${nl(r.ide)}${r.fotoAfter?`<img src="${thumb(r.fotoAfter)}" alt="">`:''}</div>
+    </div>
+    ${r.manfaat?`<div class="ba" style="grid-template-columns:1fr"><div><h4>Manfaat</h4>${nl(r.manfaat)}</div></div>`:''}
+    <div class="frm">
+      <div><label>Status</label><select id="fStatus">${['Diajukan','Disetujui','Diterapkan','Ditolak'].map(s=>`<option ${s===r.status?'selected':''}>${s}</option>`).join('')}</select></div>
+      <div><label>Grade (poin)</label><select id="fGrade"><option value="">-</option>${Object.entries(GRADE_POIN).map(([g,p])=>`<option value="${g}" ${g===r.grade?'selected':''}>${g} (${p} poin)</option>`).join('')}</select></div>
+      <div><label>Reviewer</label><input id="fRev" value="${esc(r.reviewer||rev)}"></div>
+    </div>
+    <label style="font-size:12px;font-weight:600;display:block;margin:10px 0 4px">Catatan untuk karyawan</label>
+    <textarea id="fCat">${esc(r.catatan)}</textarea>
+    <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:14px">
+      <button class="sec" onclick="closeModal()">Tutup</button>
+      <button onclick="saveReview('${esc(r.id)}')">Simpan Review</button>
+    </div>`;
+  $('modal').classList.remove('hide');
+}
+function closeModal(){ $('modal').classList.add('hide'); }
+
+async function saveReview(id){
+  const status = $('fStatus').value, grade = $('fGrade').value;
+  if(isOk(status) && !grade) return toast('Pilih grade untuk usulan yang disetujui/diterapkan');
+  const reviewer = $('fRev').value.trim(), catatan = $('fCat').value.trim();
+  store('imp_reviewer', reviewer);
+  try{
+    await api({action:'review', id, status, grade, reviewer, catatan});
+    closeModal(); toast('Review tersimpan'); await reload();
+  }catch(e){ toast(e.message); }
+}
+
+/* ===== RANKING ===== */
+function renderRank(){
+  const rows = byBulan($('kBulan').value);
+  const agg = (keyFn, extra) => {
+    const o = {};
+    rows.forEach(r=>{
+      const k = keyFn(r); if(!o[k]) o[k] = Object.assign({usul:0, ok:0, poin:0}, extra(r));
+      o[k].usul++; if(isOk(r.status)) o[k].ok++; o[k].poin += (+r.poin||0);
+    });
+    return Object.values(o).sort((a,b)=>b.poin-a.poin || b.ok-a.ok || b.usul-a.usul);
+  };
+  const medal = i => i===0?'🥇':i===1?'🥈':i===2?'🥉':i+1;
+  const kar = agg(r=>r.nama.trim().toLowerCase()+'|'+r.bagian, r=>({nama:r.nama, bagian:r.bagian}));
+  $('kKar').innerHTML = kar.length ? kar.map((x,i)=>`<tr><td class="${i<3?'rank1':''}">${medal(i)}</td><td>${esc(x.nama)}</td><td>${esc(x.bagian)}</td><td>${x.usul}</td><td>${x.ok}</td><td><b>${x.poin}</b></td></tr>`).join('') : '<tr><td colspan="6" class="empty">Belum ada data</td></tr>';
+  const bag = agg(r=>r.bagian, r=>({bagian:r.bagian}));
+  $('kBag').innerHTML = bag.length ? bag.map((x,i)=>`<tr><td class="${i<3?'rank1':''}">${medal(i)}</td><td>${esc(x.bagian)}</td><td>${x.usul}</td><td>${x.ok}</td><td><b>${x.poin}</b></td></tr>`).join('') : '<tr><td colspan="5" class="empty">Belum ada data</td></tr>';
+}
+
+/* ===== CETAK LEMBAR ===== */
+function fillPrint(){
+  const v = $('pId').value;
+  $('pId').innerHTML = '<option value="">— Pilih usulan —</option>' + IMP.map(r=>`<option value="${esc(r.id)}">${esc(r.id)} • ${esc(r.nama)} • ${esc(r.judul)}</option>`).join('');
+  $('pId').value = v;
+}
+
+async function getFoto(id){
+  if(!id) return '';
+  if(FOTO_CACHE[id]) return FOTO_CACHE[id];
+  try{ FOTO_CACHE[id] = await api({action:'foto', id}); }catch(e){ FOTO_CACHE[id] = ''; }
+  return FOTO_CACHE[id];
+}
+
+async function renderSheet(){
+  const r = IMP.find(x=>x.id===$('pId').value);
+  if(!r){ $('sheet').innerHTML = '<div class="empty">Pilih usulan di atas.</div>'; return; }
+  $('sheet').innerHTML = '<div class="empty">Menyiapkan lembar...</div>';
+  const [fb, fa] = await Promise.all([getFoto(r.fotoBefore), getFoto(r.fotoAfter)]);
+  const img = s => s ? `<img src="${s}" alt="">` : 'Tidak ada foto';
+  $('sheet').innerHTML = `
+    <div class="sh-head"><h1>💡 LEMBAR IMPROVEMENT</h1><div class="id">No. Usulan<b>${esc(r.id)}</b></div></div>
+    <div class="sh-info">
+      <div><span>Nama</span><b>${esc(r.nama)}</b></div>
+      <div><span>Bagian</span><b>${esc(r.bagian)}</b></div>
+      <div><span>Tanggal</span><b>${esc(r.tanggal.slice(0,10))}</b></div>
+    </div>
+    <div class="sh-title">${esc(r.judul)} <span style="font-size:13px;font-weight:600;color:#64748b">— ${esc(r.kategori)}</span></div>
+    <div class="sh-ba">
+      <div class="bef"><h4>BEFORE — MASALAH</h4><div class="im">${img(fb)}</div><p>${nl(r.masalah)}</p></div>
+      <div class="aft"><h4>AFTER — PERBAIKAN</h4><div class="im">${img(fa)}</div><p>${nl(r.ide)}</p></div>
+    </div>
+    <div class="sh-box"><h4>Manfaat</h4>${nl(r.manfaat) || '-'}</div>
+    <div class="sh-res">
+      <div><span>Grade</span><b>${esc(r.grade || '-')}</b></div>
+      <div><span>Poin</span><b>${esc(r.poin || 0)}</b></div>
+      <div><span>Status • Reviewer</span><b style="font-size:15px">${esc(r.status)}</b><br>${esc(r.reviewer || '-')} ${r.tglReview ? '• '+esc(r.tglReview.slice(0,10)) : ''}</div>
+    </div>
+    ${r.catatan ? `<div class="sh-box"><h4>Catatan Reviewer</h4>${nl(r.catatan)}</div>` : ''}
+    <div class="sh-sign">
+      <div>Pengusul<div class="sp"></div><b>${esc(r.nama)}</b></div>
+      <div>Atasan / Reviewer<div class="sp"></div><b>${esc(r.reviewer || '..................')}</b></div>
+      <div>Mengetahui<div class="sp"></div><b>..................</b></div>
+    </div>`;
+}
+
+/* ===== BARCODE ===== */
+function renderQr(){
+  const url = $('qUrl').value.trim() || 'https://contoh.github.io/improvement/improvement_karyawan.html';
+  store('imp_form_url', $('qUrl').value.trim());
+  const box = $('qrCode'); box.innerHTML = '';
+  if(typeof QRCode === 'undefined'){ box.innerHTML = '<div class="empty">Library barcode belum termuat, cek internet</div>'; return; }
+  new QRCode(box, {text:url, width:360, height:360, colorDark:'#0f172a', colorLight:'#ffffff', correctLevel:QRCode.CorrectLevel.M});
+}
+
+/* ===== CETAK & PNG ===== */
+function doPrint(id){
+  if(id==='sheet' && !$('pId').value) return toast('Pilih usulan dulu');
+  const el = $(id); el.classList.add('printing');
+  window.print();
+  setTimeout(()=>el.classList.remove('printing'), 500);
+}
+
+async function downloadPng(id, name){
+  if(id==='sheet' && !$('pId').value) return toast('Pilih usulan dulu');
+  if(typeof html2canvas === 'undefined') return toast('Library PNG belum termuat, cek internet');
+  toast('Membuat PNG...');
+  const c = await html2canvas($(id), {scale:2, backgroundColor:'#ffffff'});
+  const a = document.createElement('a');
+  a.download = name + '.png';
+  a.href = c.toDataURL('image/png'); a.click();
+}
+
+/* ===== MULAI ===== */
+if(DEMO) $('demoBar').classList.remove('hide');
+$('qUrl').value = load('imp_form_url') || '';
+reload();
+</script>
+</body>
+</html>
